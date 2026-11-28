@@ -1,0 +1,8 @@
+[general]
+ignore = title-trailing-punctuation,body-is-missing,body-min-length
+
+[title-max-length]
+line-length = 72
+
+[title-match-regex]
+regex = ^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([a-zA-Z0-9_.:/ -]+\))?!?: .+
