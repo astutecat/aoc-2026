@@ -1,10 +1,22 @@
 {
   description = "Advent of Code solutions in Rust";
 
+  nixConfig = {
+    extra-substituters = [ "https://fenix.cachix.org" ];
+    extra-trusted-public-keys = [
+      "fenix.cachix.org-1:ecJhr+RdYEdcVgUkjruiYhjbBloIEGov7bos90cZi0Q="
+    ];
+  };
+
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
 
     crane.url = "github:ipetkov/crane";
+
+    fenix = {
+      url = "github:nix-community/fenix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     git-hooks = {
       url = "github:cachix/git-hooks.nix";
@@ -24,6 +36,7 @@
       self,
       nixpkgs,
       crane,
+      fenix,
       git-hooks,
       flake-utils,
       advisory-db,
@@ -38,20 +51,12 @@
 
         cargoToml = lib.importTOML ./Cargo.toml;
 
-        # rustc + cargo + clippy + rustfmt from the same nixpkgs release that
-        # crane builds with. Used by the git hooks so they do not depend on a
-        # toolchain being installed outside nix.
-        toolchain = pkgs.symlinkJoin {
-          name = "rust-toolchain";
-          paths = [
-            pkgs.rustc
-            pkgs.cargo
-            pkgs.clippy
-            pkgs.rustfmt
-          ];
-        };
+        # Latest stable from Rust's official builds, independent of the
+        # nixpkgs release cycle. Used by the git hooks so they do not depend
+        # on a toolchain being installed outside nix.
+        toolchain = fenix.packages.${system}.stable.toolchain;
 
-        craneLib = crane.mkLib pkgs;
+        craneLib = (crane.mkLib pkgs).overrideToolchain toolchain;
 
         # crane's cleanCargoSource keeps only Cargo files and .rs sources,
         # but src/template/commands/scaffold.rs pulls the scaffold templates
