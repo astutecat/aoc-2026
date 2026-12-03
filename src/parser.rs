@@ -9,6 +9,33 @@ use nom::{IResult, Parser};
 use std::str;
 use strum_macros::EnumCount;
 
+pub enum MapItem {
+    Ground,
+    Tree,
+}
+
+pub fn parse_map(input: &str) -> IResult<&str, Vec<Vec<MapItem>>> {
+    separated_list0(newline, map_row).parse(input)
+}
+
+fn map_row(input: &str) -> IResult<&str, Vec<MapItem>> {
+    many1(map_item).parse(input)
+}
+
+fn map_item(input: &str) -> IResult<&str, MapItem> {
+    let (rest, char) = anychar(input)?;
+    match char {
+        '.' => Ok((rest, MapItem::Ground)),
+        '#' => Ok((rest, MapItem::Tree)),
+        _ => Err(nom::Err::Error(nom::error::Error::new(
+            input,
+            ErrorKind::OneOf,
+        ))),
+    }
+}
+
+// Day 2 parsers.
+
 #[derive(Copy, EnumCount, Clone, Hash, Eq, PartialEq)]
 pub enum TrackWaypoint {
     Red = 0,
@@ -38,6 +65,8 @@ fn track_waypoint(input: &str) -> IResult<&str, TrackWaypoint> {
 pub fn parse_track_program(input: &str) -> IResult<&str, Vec<TrackWaypoint>> {
     many1(track_waypoint).parse(input)
 }
+
+// Day 1 parsers.
 
 fn number(input: &str) -> IResult<&str, u64> {
     map_res(digit1, str::parse).parse(input)
