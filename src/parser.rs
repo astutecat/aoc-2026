@@ -14,6 +14,12 @@ pub enum MapItem {
     Tree,
 }
 
+#[derive(Copy, Clone, Hash, Eq, PartialEq)]
+pub struct Position {
+    pub x: usize,
+    pub y: usize,
+}
+
 pub fn parse_map(input: &str) -> IResult<&str, Vec<Vec<MapItem>>> {
     separated_list0(newline, map_row).parse(input)
 }

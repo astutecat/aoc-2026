@@ -1,25 +1,63 @@
-use advent_of_code::parser::MapItem;
+use std::{collections::HashSet, hint::select_unpredictable};
+
+use advent_of_code::parser::{MapItem, Position};
 
 advent_of_code::solution!(3);
 
-fn find_squares(map: Vec<Vec<MapItem>>) -> Option<u64> {
-    let rowcount = map.len();
-    for row in 0..rowcount {
-        for col in 0..map[row].len() {
-            if tree_exists(&map, (row, col)) {}
-        }
-    }
-    None
+fn find_squares(trees: HashSet<Position>, max_length: usize) -> Option<u64> {
+    let square_count: usize = trees
+        .iter()
+        .map(|&pos| {
+            (1..=max_length)
+                .filter_map(|size| {
+                    if square_exists(&trees, pos, size) {
+                        Some(pos)
+                    } else {
+                        None
+                    }
+                })
+                .count()
+        })
+        .sum();
+    Some(square_count as u64)
 }
 
-fn tree_exists(map: &Vec<Vec<MapItem>>, (row, col): (usize, usize)) -> bool {
-    matches!(map.get(row).and_then(|r| r.get(col)), Some(MapItem::Tree))
+fn square_exists(trees: &HashSet<Position>, position: Position, size: usize) -> bool {
+    let corners = [
+        position,
+        Position {
+            x: position.x,
+            y: position.y + size,
+        },
+        Position {
+            x: position.x + size,
+            y: position.y,
+        },
+        Position {
+            x: position.x + size,
+            y: position.y + size,
+        },
+    ];
+    itertools::all(corners, |pos| trees.contains(&pos))
+}
+
+fn tree_exists(map: &Vec<Vec<MapItem>>, position: Position) -> bool {
+    matches!(
+        map.get(position.x).and_then(|r| r.get(position.y)),
+        Some(MapItem::Tree)
+    )
 }
 
 pub fn part_one(input: &str) -> Option<u64> {
     let (_, map) = advent_of_code::parser::parse_map(input).ok()?;
-    find_squares(map);
-    None
+    let width = map[0].len();
+    let trees: HashSet<Position> = map
+        .iter()
+        .enumerate()
+        .flat_map(|(x, row)| (0..row.len()).map(move |y| Position { x, y }))
+        .filter(|&pos| tree_exists(&map, pos))
+        .collect();
+    find_squares(trees, width)
 }
 
 pub fn part_two(_input: &str) -> Option<u64> {
